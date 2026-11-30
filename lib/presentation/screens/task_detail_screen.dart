@@ -8,6 +8,7 @@ import 'package:timeflow/domain/time/local_date.dart';
 import 'package:timeflow/domain/time/wall_clock.dart';
 import 'package:timeflow/presentation/helpers/photo_picker.dart';
 import 'package:timeflow/presentation/helpers/task_actions.dart';
+import 'package:timeflow/presentation/providers/category_provider.dart';
 import 'package:timeflow/presentation/providers/settings_provider.dart';
 import 'package:timeflow/presentation/providers/task_provider.dart';
 import 'package:timeflow/presentation/utils/time_formatter.dart';
@@ -58,7 +59,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   String? _attachment;
   bool _saving = false;
 
-  late final Task _initial;
+  late Task _initial;
 
   bool get _isEditing => widget.task != null;
 
@@ -137,6 +138,40 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       categoryId: _categoryId,
       attachmentPath: _attachment,
     );
+  }
+
+  /// The selected category was removed while the editor was open. Removing it
+  /// may have moved this task to another one, so show what is stored now.
+  Future<void> _recoverCategory(String missingId) async {
+    var replacement = TaskCategory.noneId;
+    final task = widget.task;
+    if (task != null) {
+      try {
+        final repo = ref.read(taskRepositoryProvider);
+        // A generated occurrence isn't stored; its series was moved too.
+        final stored =
+            await repo.getStored(task.id) ??
+            (task.seriesId != null
+                ? await repo.getSeries(task.seriesId!)
+                : null);
+        if (!mounted) return;
+        if (stored != null &&
+            ref.read(categoryLookupProvider).contains(stored.categoryId)) {
+          replacement = stored.categoryId;
+        }
+      } catch (_) {
+        // Fall back to None, which is what the field shows anyway.
+      }
+    }
+    // A category picked in the meantime wins.
+    if (!mounted || _categoryId != missingId) return;
+    setState(() {
+      _categoryId = replacement;
+      // The move alone is not an unsaved change.
+      if (_initial.categoryId == missingId) {
+        _initial = _initial.copyWith(categoryId: replacement);
+      }
+    });
   }
 
   Future<void> _addPhoto() async {
@@ -313,6 +348,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final occurrence = widget.task?.isOccurrence ?? false;
     final reminderChoices = {..._reminderOptions, ?_reminderMinutes}.toList()
       ..sort();
+    ref.listen<CategoryLookup>(categoryLookupProvider, (previous, next) {
+      // Only a category that was there and now isn't: an id that was never
+      // known (from a backup or link) stays as it is.
+      if (_categoryId != TaskCategory.noneId &&
+          previous != null &&
+          previous.contains(_categoryId) &&
+          !next.contains(_categoryId)) {
+        _recoverCategory(_categoryId);
+      }
+    });
 
     return PopScope(
       canPop: false,
@@ -324,13 +369,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_isEditing ? 'Edit task' : 'New task'),
+          title: Text(_isEditing ? 'Edit event' : 'New event'),
           actions: [
             if (_isEditing)
               IconButton(
                 icon: const Icon(Icons.delete_outline),
                 onPressed: _delete,
-                tooltip: 'Delete task',
+                tooltip: 'Delete event',
               ),
             TextButton(
               onPressed: _saving ? null : _save,
@@ -345,8 +390,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               TextField(
                 controller: _title,
                 decoration: const InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'What needs to happen?',
+                  labelText: 'Event title',
+                  hintText: 'What is this event for?',
                   border: OutlineInputBorder(),
                 ),
                 textCapitalization: TextCapitalization.sentences,

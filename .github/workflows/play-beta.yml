@@ -53,7 +53,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build appbundle --release $(TIMEFLOW_BETA=1 ./scripts/build_flags.sh)
+          ./scripts/flutter_build.sh appbundle --release $(TIMEFLOW_BETA=1 ./scripts/build_flags.sh)
           echo "Beta bundle: build $(git rev-list --count HEAD) from $(git rev-parse --short HEAD)" \
             >> "$GITHUB_STEP_SUMMARY"
 

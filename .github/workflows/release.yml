@@ -57,13 +57,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           FLAGS=$(./scripts/build_flags.sh)
-          flutter build appbundle --release $FLAGS
-          flutter build apk --release $FLAGS
+          ./scripts/flutter_build.sh appbundle --release $FLAGS
+          ./scripts/flutter_build.sh apk --release $FLAGS
           cp build/app/outputs/flutter-apk/app-release.apk "timeflow-$GITHUB_REF_NAME.apk"
           cp build/app/outputs/bundle/release/app-release.aab "timeflow-$GITHUB_REF_NAME.aab"
           # The tester-round APK: same release, plus the Feedback button that
           # opens the tester portal. Only the bundle above goes to Play.
-          flutter build apk --release $(TIMEFLOW_BETA=1 ./scripts/build_flags.sh)
+          ./scripts/flutter_build.sh apk --release $(TIMEFLOW_BETA=1 ./scripts/build_flags.sh)
           cp build/app/outputs/flutter-apk/app-release.apk "timeflow-$GITHUB_REF_NAME-beta.apk"
 
       # betaModeOffered is const, so a store build should be compiled without beta tester
@@ -149,7 +149,7 @@ jobs:
 
       - name: Build
         shell: bash
-        run: flutter build ${{ matrix.platform }} --release $(./scripts/build_flags.sh)
+        run: ./scripts/flutter_build.sh ${{ matrix.platform }} --release $(./scripts/build_flags.sh)
 
       - uses: actions/upload-artifact@v4
         with:

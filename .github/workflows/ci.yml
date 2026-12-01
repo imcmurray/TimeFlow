@@ -63,7 +63,7 @@ jobs:
       - run: flutter pub get
 
       - name: Build web
-        run: flutter build web --release --no-web-resources-cdn --base-href=/TimeFlow/ $(./scripts/build_flags.sh)
+        run: ./scripts/flutter_build.sh web --release --no-web-resources-cdn --base-href=/TimeFlow/ $(./scripts/build_flags.sh)
 
       - name: Deploy to GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -110,8 +110,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           FLAGS=$(./scripts/build_flags.sh)
-          flutter build appbundle --release $FLAGS
-          flutter build apk --release $FLAGS
+          ./scripts/flutter_build.sh appbundle --release $FLAGS
+          ./scripts/flutter_build.sh apk --release $FLAGS
 
       - uses: actions/upload-artifact@v4
         with:
@@ -140,4 +140,4 @@ jobs:
       # Catches anything that breaks the iOS build. Signing and TestFlight
       # uploads happen on a Mac (see docs/IOS.md) until CI signing is set up.
       - name: Build iOS without code signing
-        run: flutter build ios --release --no-codesign $(./scripts/build_flags.sh)
+        run: ./scripts/flutter_build.sh ios --release --no-codesign $(./scripts/build_flags.sh)

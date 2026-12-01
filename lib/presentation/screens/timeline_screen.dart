@@ -45,6 +45,16 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   DateTime? _selectedDateFromCalendar;
   double _pinchScale = 1.0;
   bool _isPinching = false;
+
+  /// Touch and stylus pointers that are down: id to latest global position.
+  /// The first two, in the order they went down, are the pinch pair.
+  final Map<int, Offset> _touchPointers = {};
+
+  /// Distance between the pinch pair when the pinch began. Null while the
+  /// fingers are still too close together to measure a scale from.
+  double? _pinchStartDistance;
+  static const _minPinchDistance = 20.0;
+
   late double _currentHourHeight =
       (TimelineViewState.defaultHourHeight *
               ref.read(settingsProvider).timelineZoom)
@@ -69,6 +79,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     if (betaModeOffered) WidgetsBinding.instance.removeObserver(this);
     _focusNode.dispose();
+    _touchPointers.clear();
     super.dispose();
   }
 
@@ -109,18 +120,70 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     });
   }
 
-  void _onScaleStart(ScaleStartDetails details) {
-    if (details.pointerCount >= 2) {
-      _isPinching = true;
-      _pinchScale = 1.0;
-      _baseHourHeight = _currentHourHeight;
-    }
+  // Pinching is read from raw pointer events. A scale gesture recognizer
+  // loses the gesture arena to the timeline's vertical scroll on touchscreens;
+  // a Listener never enters it, and leaves the events to the widgets below.
+
+  bool _canPinch(PointerEvent event) =>
+      event.kind == PointerDeviceKind.touch ||
+      event.kind == PointerDeviceKind.stylus;
+
+  /// Distance between the pinch pair. Needs two pointers down.
+  double get _pinchDistance {
+    final positions = _touchPointers.values.take(2).toList();
+    return (positions[0] - positions[1]).distance;
   }
 
-  void _onScaleUpdate(ScaleUpdateDetails details) {
+  void _onPointerDown(PointerDownEvent event) {
+    if (!_canPinch(event)) return;
+    _touchPointers[event.pointer] = event.position;
+    if (_isPinching || _touchPointers.length < 2) return;
+    _beginPinch();
+    final distance = _pinchDistance;
+    _pinchStartDistance = distance < _minPinchDistance ? null : distance;
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    if (!_touchPointers.containsKey(event.pointer)) return;
+    _touchPointers[event.pointer] = event.position;
+    if (!_isPinching ||
+        !_touchPointers.keys.take(2).contains(event.pointer) ||
+        _touchPointers.length < 2) {
+      return;
+    }
+    final distance = _pinchDistance;
+    final start = _pinchStartDistance;
+    if (start == null) {
+      if (distance >= _minPinchDistance) _pinchStartDistance = distance;
+      return;
+    }
+    _applyPinchScale(distance / start);
+  }
+
+  void _onPointerUpOrCancel(PointerEvent event) {
+    final inPinchPair = _touchPointers.keys.take(2).contains(event.pointer);
+    _touchPointers.remove(event.pointer);
+    if (inPinchPair) _endPinch();
+  }
+
+  // Trackpads report a pinch as pan/zoom events rather than as two pointers.
+  void _onPointerPanZoomStart(PointerPanZoomStartEvent event) => _beginPinch();
+
+  void _onPointerPanZoomUpdate(PointerPanZoomUpdateEvent event) =>
+      _applyPinchScale(event.scale);
+
+  void _onPointerPanZoomEnd(PointerPanZoomEndEvent event) => _endPinch();
+
+  void _beginPinch() {
+    _isPinching = true;
+    _pinchScale = 1.0;
+    _baseHourHeight = _currentHourHeight;
+  }
+
+  void _applyPinchScale(double scale) {
     if (!_isPinching) return;
 
-    _pinchScale = details.scale;
+    _pinchScale = scale;
 
     if (_viewMode == TimelineViewMode.day) {
       // In day view: pinch zooms the timeline (accumulative)
@@ -130,23 +193,20 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
 
       // Very aggressive pinch-in escapes to calendar
       if (_pinchScale < 0.5) {
-        setState(() {
-          _viewMode = TimelineViewMode.calendar;
-          _isPinching = false;
-        });
+        setState(() => _viewMode = TimelineViewMode.calendar);
+        _endPinch();
       }
     } else if (_viewMode == TimelineViewMode.calendar && _pinchScale > 1.3) {
-      setState(() {
-        _viewMode = TimelineViewMode.day;
-        _isPinching = false;
-      });
+      setState(() => _viewMode = TimelineViewMode.day);
+      _endPinch();
       _jumpToNow();
     }
   }
 
-  void _onScaleEnd(ScaleEndDetails details) {
+  void _endPinch() {
     _isPinching = false;
     _pinchScale = 1.0;
+    _pinchStartDistance = null;
   }
 
   void _onVisibleDateChanged(DateTime date) {
@@ -371,33 +431,39 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
         ),
         body: Stack(
           children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, animation) {
-                return FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(
-                    scale: Tween<double>(
-                      begin: 0.95,
-                      end: 1.0,
-                    ).animate(animation),
-                    child: child,
-                  ),
-                );
-              },
-              child: _viewMode == TimelineViewMode.day
-                  ? Listener(
-                      onPointerSignal: _onPointerSignal,
-                      child: AbsorbPointer(
-                        absorbing: _isCtrlPressed,
-                        child: GestureDetector(
-                          key: const ValueKey('timeline'),
-                          behavior: HitTestBehavior.translucent,
-                          onScaleStart: _onScaleStart,
-                          onScaleUpdate: _onScaleUpdate,
-                          onScaleEnd: _onScaleEnd,
+            // Pinch tracking sits above the switcher so it works in both
+            // the day and the calendar view.
+            Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: _onPointerDown,
+              onPointerMove: _onPointerMove,
+              onPointerUp: _onPointerUpOrCancel,
+              onPointerCancel: _onPointerUpOrCancel,
+              onPointerPanZoomStart: _onPointerPanZoomStart,
+              onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
+              onPointerPanZoomEnd: _onPointerPanZoomEnd,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(
+                        begin: 0.95,
+                        end: 1.0,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  );
+                },
+                child: _viewMode == TimelineViewMode.day
+                    ? Listener(
+                        key: const ValueKey('timeline'),
+                        onPointerSignal: _onPointerSignal,
+                        child: AbsorbPointer(
+                          absorbing: _isCtrlPressed,
                           child: TimelineView(
                             key: _timelineKey,
                             initialDate: _selectedDateFromCalendar,
@@ -406,13 +472,13 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
                             onZoomChanged: _onZoomChanged,
                           ),
                         ),
+                      )
+                    : CalendarOverview(
+                        key: const ValueKey('calendar'),
+                        initialMonth: _visibleDate,
+                        onDateSelected: _onDateSelected,
                       ),
-                    )
-                  : CalendarOverview(
-                      key: const ValueKey('calendar'),
-                      initialMonth: _visibleDate,
-                      onDateSelected: _onDateSelected,
-                    ),
+              ),
             ),
 
             if (_viewMode == TimelineViewMode.day &&

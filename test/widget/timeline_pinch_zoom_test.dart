@@ -152,7 +152,11 @@ Future<List<Task>> _storedTasks(
 }
 
 Future<void> _swipeCard(WidgetTester tester, double dx) async {
-  final finger = await _down(tester, 31, tester.getCenter(find.byType(TaskCard)));
+  final finger = await _down(
+    tester,
+    31,
+    tester.getCenter(find.byType(TaskCard)),
+  );
   await _drag(tester, finger, Offset(dx / 10, 0));
   await finger.up();
   await tester.pump();
@@ -186,11 +190,7 @@ void main() {
   ) async {
     final container = await _openWithTask(tester);
     final before = _hourHeight(tester);
-    final a = await _down(
-      tester,
-      41,
-      tester.getCenter(find.byType(TaskCard)),
-    );
+    final a = await _down(tester, 41, tester.getCenter(find.byType(TaskCard)));
     final b = await _down(
       tester,
       42,
@@ -348,7 +348,9 @@ void main() {
     expect(find.byType(CalendarOverview), findsNothing);
   });
 
-  testWidgets('AC10: a spread under 1.3x stays in the calendar', (tester) async {
+  testWidgets('AC10: a spread under 1.3x stays in the calendar', (
+    tester,
+  ) async {
     await _open(tester);
     await _openCalendar(tester);
     await _pinch(tester, from: 100, to: 120);

@@ -136,9 +136,8 @@ void main() {
     expect(overrides!.single.task.title, 'Morning meds');
   });
 
-  testWidgets('the undo snackbar after deleting a task times out', (
-    tester,
-  ) async {
+  /// Deletes a task and waits for its undo snackbar to slide in.
+  Future<ProviderContainer> deleteGym(WidgetTester tester) async {
     late WidgetRef ref;
     late BuildContext context;
     final container = await pumpApp(
@@ -159,11 +158,70 @@ void main() {
     await tester.runAsync(() => TaskActions(ref).delete(context, task!));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+    return container;
+  }
+
+  void reduceMotion(WidgetTester tester) {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
+
+  Future<int?> taskCount(WidgetTester tester, ProviderContainer container) =>
+      tester.runAsync(() => container.read(taskRepositoryProvider).count());
+
+  testWidgets('the undo snackbar after deleting a task times out', (
+    tester,
+  ) async {
+    await deleteGym(tester);
     expect(find.text('Deleted "Gym"'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 5));
+    double left() => tester
+        .widget<LinearProgressIndicator>(find.byKey(const Key('undo-progress')))
+        .value!;
+    final atStart = left();
+    await tester.pump(const Duration(seconds: 3));
+    expect(left(), lessThan(atStart));
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted "Gym"'), findsNothing);
+  });
+
+  testWidgets('Undo restores the deleted task', (tester) async {
+    final container = await deleteGym(tester);
+    expect(await taskCount(tester, container), 0);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(await taskCount(tester, container), 1);
+    expect(find.text('Deleted "Gym"'), findsNothing);
+  });
+
+  testWidgets('with reduced motion the Undo label counts down', (tester) async {
+    reduceMotion(tester);
+    await deleteGym(tester);
+    expect(find.byKey(const Key('undo-progress')), findsNothing);
+    // deleteGym has already let half a second pass.
+    expect(find.text('Undo (6s)'), findsOneWidget);
+    for (var seconds = 5; seconds >= 1; seconds--) {
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Undo (${seconds}s)'), findsOneWidget);
+    }
     await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted "Gym"'), findsNothing);
+  });
+
+  testWidgets('with reduced motion Undo restores the task', (tester) async {
+    reduceMotion(tester);
+    final container = await deleteGym(tester);
+    await tester.tap(find.byKey(const Key('undo-countdown')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(await taskCount(tester, container), 1);
     expect(find.text('Deleted "Gym"'), findsNothing);
   });
 

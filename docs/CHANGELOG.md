@@ -17,6 +17,14 @@ version is tagged, *Unreleased* becomes that version's notes.
   (TimeFlow#77).
 
 ### App
+- **An open editor now follows an event whose category you delete.** If its
+  events are moved to another category, the editor shows that one and saving
+  keeps it; before, it showed None and saving undid the move (TimeFlow#79).
+- **The "Deleted …" message now shows how long Undo is left.** It stays for 6
+  seconds with a shrinking bar, or, with reduced motion on, an *Undo (6s)*
+  button that counts down (TimeFlow#79).
+- **The editor now says "event" where it said "task"**, in its title, the title
+  field and the delete button's tooltip (TimeFlow#79).
 - **A reminder's buttons say what they do: Completed · Snooze 5 min · Snooze
   10 min · Dismiss.** *Done* meant "complete the task", and a tester and Ian
   both read it as "stop reminding me" — so the two meanings are now two buttons,

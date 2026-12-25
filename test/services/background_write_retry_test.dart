@@ -2,11 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timeflow/services/background_breadcrumb.dart';
 import 'package:timeflow/services/reminder_coordinator.dart';
 
+import '../helpers/breadcrumb_dir.dart';
+
 /// WAL keeps a reader in the app's main isolate out of the way of this write.
 /// A writer there is still refused at once, whatever busy_timeout says, so the
 /// handler tries again rather than lose the tap.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  useTemporaryBreadcrumbDirectory();
 
   const quick = [
     Duration(milliseconds: 1),
@@ -17,9 +20,6 @@ void main() {
     'SqliteException(5): while executing, database is locked, '
     'database is locked (code 5)',
   );
-
-  setUp(BackgroundBreadcrumb.clear);
-  tearDown(BackgroundBreadcrumb.clear);
 
   test('a write refused twice still lands', () async {
     var tries = 0;

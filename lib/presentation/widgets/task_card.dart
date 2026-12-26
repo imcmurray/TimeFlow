@@ -344,7 +344,6 @@ class _TaskCardState extends ConsumerState<TaskCard>
         ),
 
         // Time row
-        const SizedBox(height: 4),
         Text(
           '${_formatTime(widget.task.startTime)} - ${_formatTime(widget.task.endTime)}',
           style: TextStyle(
@@ -359,8 +358,7 @@ class _TaskCardState extends ConsumerState<TaskCard>
         // Category badge and recurring indicator
         if (!_category.isNone ||
             widget.task.isRecurring ||
-            widget.task.attachmentPath != null) ...[
-          const SizedBox(height: 4),
+            widget.task.attachmentPath != null)
           Row(
             children: [
               if (!_category.isNone)
@@ -389,12 +387,10 @@ class _TaskCardState extends ConsumerState<TaskCard>
               ],
             ],
           ),
-        ],
 
         // Description preview (lowest priority)
         if (widget.task.description != null &&
-            widget.task.description!.isNotEmpty) ...[
-          const SizedBox(height: 4),
+            widget.task.description!.isNotEmpty)
           Text(
             widget.task.description!,
             style: TextStyle(
@@ -407,7 +403,6 @@ class _TaskCardState extends ConsumerState<TaskCard>
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-        ],
       ],
     );
   }

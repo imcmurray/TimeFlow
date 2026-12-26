@@ -76,8 +76,14 @@ flutter:
     - assets/fonts/OFL.txt
 
   fonts:
-    # Variable font (weights 200-1000), SIL Open Font License; bundled so
-    # the web build doesn't fetch fonts from a CDN.
+    # Nunito: variable font (weights 200-1000), SIL Open Font License; bundled
+    # so the app's own text needs no download.
     - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
+    # The same file again, on purpose: Flutter's web engine downloads Roboto
+    # from fonts.gstatic.com at startup unless the font manifest has a family
+    # with that name. Emoji and scripts Nunito lacks may still be downloaded.
+    - family: Roboto
       fonts:
         - asset: assets/fonts/Nunito.ttf

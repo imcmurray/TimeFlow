@@ -105,7 +105,6 @@ class TaskCreationPreview extends StatelessWidget {
               ],
             ),
             // Time range with midnight crossing indicator
-            const SizedBox(height: 4),
             Row(
               children: [
                 Text(
@@ -139,7 +138,6 @@ class TaskCreationPreview extends StatelessWidget {
               ],
             ),
             // Duration badge
-            const SizedBox(height: 4),
             Align(
               alignment: Alignment.bottomRight,
               child: Container(

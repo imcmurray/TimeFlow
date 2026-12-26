@@ -11,7 +11,8 @@ left needs Xcode and the Apple developer account.
   deployment target **iOS 15**.
 - `AppDelegate.swift`: notification-center delegate (so reminders show in the
   foreground and taps reach the app) and the plugin-registrant callback that
-  lets **Done/Snooze** run in a background isolate when the app is closed.
+  lets **Completed/Snooze/Dismiss** run in a background isolate when the app
+  is closed.
   Follows flutter_local_notifications 22's own UIScene example.
 - `Info.plist`: camera and photo-library usage strings, display name,
   `ITSAppUsesNonExemptEncryption = NO` (skips the export-compliance prompt),
@@ -45,8 +46,8 @@ left needs Xcode and the Apple developer account.
    then your own iPhone (`flutter run --release -d <device>`).
 4. **Test on a real device** (simulators don't deliver everything):
    - First reminder asks for notification permission; a reminder arrives with
-     the app **closed**; tapping it opens the task; **Done** and **Snooze**
-     work from the lock screen without opening the app.
+     the app **closed**; tapping it opens the task; **Completed**, **Snooze**
+     and **Dismiss** work from the lock screen without opening the app.
    - Add a photo from the camera and from the library.
    - Share link / text / image (on iPad the share sheet must appear as a
      popover anchored to the screen, not crash).

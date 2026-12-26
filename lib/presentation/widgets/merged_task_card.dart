@@ -233,11 +233,9 @@ class _MergedTaskCardState extends State<MergedTaskCard>
             ),
 
             // Time range
-            const SizedBox(height: 4),
             _buildTimeRange(context),
 
             // Color dots (lowest priority)
-            const SizedBox(height: 4),
             _buildColorDots(),
           ],
         );

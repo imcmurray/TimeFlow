@@ -17,6 +17,14 @@ version is tagged, *Unreleased* becomes that version's notes.
   (TimeFlow#77).
 
 ### App
+- **An event card no longer shows half a line at its bottom edge.** A line that
+  doesn't fit is left out, along with those below it; the title always shows. At
+  the default zoom, a 60-minute event with a category used to show half of its
+  category chip (TimeFlow#85).
+- **The web app no longer asks Google for the Roboto font when it starts.**
+  Flutter downloads it unless the app has a font of that name, so the bundled
+  Nunito is now listed under both names. Emoji and other scripts may still be
+  downloaded (TimeFlow#86).
 - **An open editor now follows an event whose category you delete.** If its
   events are moved to another category, the editor shows that one and saving
   keeps it; before, it showed None and saving undid the move (TimeFlow#79).

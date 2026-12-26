@@ -29,8 +29,8 @@ so you always see what's happening now, what's coming, and what's behind you.
   weeks, monthly, yearly, with an optional end date. Change or delete just one
   occurrence, that one and the rest, or the whole series.
 - **Gentle reminders.** Real notifications on Android, delivered even when the
-  app is closed, with *Done* and *Snooze* buttons. The desktop and web
-  versions remind you while they're open.
+  app is closed, with *Completed*, *Snooze* and *Dismiss* buttons. The desktop
+  and web versions remind you while they're open.
 - **Hand over your day.** Share a day or a week with a pet sitter, caregiver or
   family member as a link. They open it in any browser and see the same live,
   read-only river, with nothing to install and no account. The schedule
@@ -46,7 +46,7 @@ so you always see what's happening now, what's coming, and what's behind you.
 | Android | Main release; Play Store submission in progress, signed APKs on [Releases](https://github.com/imcmurray/TimeFlow/releases) |
 | Web (installable app, works offline) | [imcmurray.github.io/TimeFlow](https://imcmurray.github.io/TimeFlow/) |
 | Linux, Windows, macOS | Experimental builds attached to releases (unsigned) |
-| iPhone, iPad | In progress — project ready, see [docs/IOS.md](docs/IOS.md) |
+| iPhone, iPad | TestFlight beta with testers; not on the App Store yet, see [docs/IOS.md](docs/IOS.md) |
 
 ## Development
 

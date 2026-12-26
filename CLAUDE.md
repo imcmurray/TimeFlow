@@ -1,9 +1,10 @@
 # TimeFlow Project Instructions
 
 TimeFlow is a Flutter daily-schedule app: tasks flow down a vertical timeline
-past a fixed NOW line as real time passes. Released as v1.0.0 for Android
+past a fixed NOW line as real time passes. Released as v1.1.3 for Android
 (signed APK; Play Store pending) and the web (PWA on GitHub Pages). iPhone/iPad
-are in progress (see `docs/IOS.md`); desktop builds are experimental.
+are in TestFlight beta with testers, with no App Store release yet (see
+`docs/IOS.md`); desktop builds are experimental.
 
 ## Working across machines (read first)
 

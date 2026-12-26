@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:timeflow/domain/time/wall_clock.dart';
 
 import 'background_breadcrumb_stub.dart'
@@ -25,6 +26,11 @@ class BackgroundBreadcrumb {
 
   /// Another connection had the database; the wait before trying again.
   static const locked = 'database locked, waiting';
+
+  /// Where the breadcrumb is kept, for tests only; null restores the default.
+  @visibleForTesting
+  static set directoryForTesting(String? path) =>
+      store.directoryOverride = path;
 
   /// Notes a step. Never throws: the one thing worse than no breadcrumb is a
   /// breadcrumb that takes the handler down with it.

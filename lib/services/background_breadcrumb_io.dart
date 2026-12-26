@@ -6,7 +6,12 @@ import 'dart:io';
 /// needs a platform channel to record "the platform channels didn't work" is no
 /// breadcrumb. `systemTemp` comes from dart:io, inside the app's own container
 /// on iOS and Android, and needs nothing to be initialised first.
-File _file() => File('${Directory.systemTemp.path}/timeflow-background.log');
+File _file() => File(
+  '${directoryOverride ?? Directory.systemTemp.path}/timeflow-background.log',
+);
+
+/// Set only through BackgroundBreadcrumb.directoryForTesting; null means the default.
+String? directoryOverride;
 
 /// Keeps the last few lines only. This is a diagnostic for one tap, not a log.
 const _keep = 12;

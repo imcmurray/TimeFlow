@@ -95,8 +95,13 @@ Future<void> _pinch(
 }
 
 Future<void> _openCalendar(WidgetTester tester) async {
+  // The title names the day at the middle of the screen, which late in the
+  // evening is already tomorrow, so find it by its arrow.
   await tester.tap(
-    find.descendant(of: find.byType(AppBar), matching: find.text('Today')),
+    find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.expand_more),
+    ),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));

@@ -13,12 +13,15 @@ import 'package:timeflow/services/reminder_actions.dart';
 import 'package:timeflow/services/reminder_coordinator.dart';
 import 'package:timeflow/services/task_service.dart';
 
+import '../helpers/breadcrumb_dir.dart';
 import '../helpers/test_db.dart';
 
 /// The app and a reminder action's background isolate each open their own
 /// connection to the same file. Drift only invalidates its streams for writes
 /// made through the connection that owns them.
 void main() {
+  useTemporaryBreadcrumbDirectory();
+
   late Directory dir;
   late AppDatabase app;
   late AppDatabase background;
@@ -115,8 +118,6 @@ void main() {
   });
 
   test('a save made while the app is writing waits and lands', () async {
-    await BackgroundBreadcrumb.clear();
-    addTearDown(BackgroundBreadcrumb.clear);
     final appRepo = TaskRepository(app);
     await TaskService(
       appRepo,

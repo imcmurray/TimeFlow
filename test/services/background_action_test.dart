@@ -11,9 +11,12 @@ import 'package:timeflow/services/reminder_actions.dart';
 import 'package:timeflow/services/reminder_coordinator.dart';
 import 'package:timeflow/services/task_service.dart';
 
+import '../helpers/breadcrumb_dir.dart';
 import '../helpers/test_db.dart';
 
 void main() {
+  useTemporaryBreadcrumbDirectory();
+
   late AppDatabase db;
   late TaskRepository tasks;
   late Task task;
@@ -21,7 +24,6 @@ void main() {
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
-    await BackgroundBreadcrumb.clear();
     db = memoryDatabase();
     tasks = TaskRepository(db);
     // A reminder that has just fired, which is the only state these buttons

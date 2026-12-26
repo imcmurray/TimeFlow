@@ -96,6 +96,12 @@ version is tagged, *Unreleased* becomes that version's notes.
 - Settings has a divider between **Beta testing** and **Plugins**, like every
   other section, and a store build drops the divider with the section.
 
+### Build
+- **Tests that touch the reminder breadcrumb now each use their own temporary
+  directory.** Parallel test files shared one file and failed CI at random.
+  Two pinch-to-zoom tests also no longer fail late in the evening, when the
+  app bar already names tomorrow. Nothing changes in the app.
+
 ## 1.1.3 — 2026-10-16
 
 ### App
